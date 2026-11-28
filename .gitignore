@@ -37,3 +37,6 @@ amplify/#current-cloud-backend/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Playwright MCP generated files
+.playwright-mcp/

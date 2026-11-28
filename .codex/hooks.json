@@ -1,0 +1,17 @@
+{
+    "hooks": {
+      "PostToolUse": [
+        {
+          "matcher": ".*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "node .codex/hooks/lint-changed.mjs",
+              "timeout": 60,
+              "statusMessage": "Checking changed source files"
+            }
+          ]
+        }
+      ]
+    }
+  }

@@ -1,0 +1,23 @@
+prefix_rule(
+    pattern = ["git", "push", "--force"],
+    decision = "forbidden",
+    justification = "Prisilno potiskanje sprememb ni dovoljeno."
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Destruktivne spremembe niso dovoljene."
+)
+
+prefix_rule(
+    pattern = ["rm", "-rf"],
+    decision = "forbidden",
+    justification = "Rekurzivno brisanje ni dovoljeno."
+)
+
+prefix_rule(
+    pattern = ["git", "clean", "-fd"],
+    decision = "forbidden",
+    justification = "Brisanje nesledenih datotek ni dovoljeno."
+)

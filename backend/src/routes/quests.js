@@ -50,16 +50,81 @@ function canViewQuest(quest, user) {
   return isOwner || isPublished || user.role === 'admin';
 }
 
-// Seznam odprtih questov (US-04, WF-01), najnovejši prvi.
+const questPageSize = 12;
+const maxQuestOffset = 2_147_483_647; // Največji predznačeni 32-bitni odmik.
+const questSorts = {
+  newest: { created_at: 'desc' },
+  reward_desc: { reward_amount: 'desc' },
+  deadline_asc: { deadline: 'asc' },
+};
+
+function readQuestListQuery(query) {
+  const { q = '', minReward, maxReward, deadlineTo, sort = 'newest', page } = query;
+  if ([q, minReward, maxReward, deadlineTo, sort, page].some(
+    (value) => value !== undefined && typeof value !== 'string',
+  )) {
+    return { error: 'Vsak parameter seznama mora imeti eno vrednost.' };
+  }
+  const term = q.trim();
+  if (term.length > 120) return { error: 'Iskalni izraz ima lahko največ 120 znakov.' };
+
+  const rewards = [minReward, maxReward].filter((value) => value !== undefined);
+  if (rewards.some((value) => !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) || !Number.isFinite(Number(value)))) {
+    return { error: 'Meji nagrade morata biti nenegativni decimalni števili.' };
+  }
+  const min = minReward === undefined ? undefined : Number(minReward);
+  const max = maxReward === undefined ? undefined : Number(maxReward);
+  if (min > max) return { error: 'Najnižja nagrada ne sme presegati najvišje.' };
+
+  let deadline;
+  if (deadlineTo !== undefined) {
+    const calendarDate = new Date(`${deadlineTo}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deadlineTo) || Number.isNaN(calendarDate.getTime())
+      || calendarDate.toISOString().slice(0, 10) !== deadlineTo) {
+      return { error: 'Najpoznejši rok mora biti veljaven datum v obliki LLLL-MM-DD.' };
+    }
+    deadline = new Date(`${deadlineTo}T23:59:59.999`);
+  }
+  if (!Object.hasOwn(questSorts, sort)) return { error: 'Neveljavna razvrstitev.' };
+
+  const pageNumber = Number(page);
+  const skip = (pageNumber - 1) * questPageSize;
+  if (page !== undefined && (!/^\d+$/.test(page) || pageNumber < 1
+    || !Number.isSafeInteger(pageNumber) || skip > maxQuestOffset)) {
+    return { error: 'Stran mora biti veljavno pozitivno celo število.' };
+  }
+  return { term, min, max, deadline, sort, pageNumber, skip };
+}
+
+// Seznam odprtih questov (US-16, WF-01).
 // Vidijo ga ustvarjalci in admin; podjetje ima samo svoje queste (/mine).
 // Za kartico potrebujemo ime podjetja in prvo sliko.
 router.get('/', requireAuth('creator', 'admin'), async (req, res) => {
-  const quests = await prisma.quest.findMany({
-    where: { status: 'open' },
+  const filters = readQuestListQuery(req.query);
+  if (filters.error) return res.status(400).json({ error: filters.error });
+
+  const { term, min, max, deadline, sort, pageNumber, skip } = filters;
+  const where = { status: 'open', deadline: { gte: new Date() } };
+  if (deadline) where.deadline.lte = deadline;
+  if (min !== undefined || max !== undefined) {
+    where.reward_amount = { gte: min, lte: max };
+  }
+  if (term) {
+    const match = { contains: term.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' };
+    where.OR = [{ title: match }, { description: match }];
+  }
+  const query = {
+    where,
     include: { company: { select: { name: true } }, assets: { take: 1 } },
-    orderBy: { created_at: 'desc' },
-  });
-  res.json(quests);
+    orderBy: [questSorts[sort], { id: 'desc' }],
+  };
+  if (req.query.page === undefined) return res.json(await prisma.quest.findMany(query));
+
+  const [quests, total] = await Promise.all([
+    prisma.quest.findMany({ ...query, skip, take: questPageSize }),
+    prisma.quest.count({ where }),
+  ]);
+  res.json({ quests, page: pageNumber, pageSize: questPageSize, total, totalPages: Math.ceil(total / questPageSize) });
 });
 
 // Ustvarjanje questa – shrani se kot osnutek (draft)
