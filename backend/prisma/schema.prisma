@@ -63,6 +63,7 @@ model Company {
 
   user   User    @relation(fields: [user_id], references: [id])
   quests Quest[]
+  submission_feedback SubmissionFeedback[]
 
   @@map("companies")
 }
@@ -118,8 +119,21 @@ model Submission {
   quest     Quest  @relation("QuestSubmissions", fields: [quest_id], references: [id])
   creator   User   @relation(fields: [creator_id], references: [id])
   won_quest Quest? @relation("QuestWinner")
+  feedback  SubmissionFeedback?
 
   // Ustvarjalec lahko na en quest odda samo eno oddajo (US-04)
   @@unique([quest_id, creator_id])
   @@map("submissions")
+}
+
+model SubmissionFeedback {
+  submission_id      Int      @id
+  author_company_id  Int
+  comment            String   @db.VarChar(500)
+  created_at         DateTime @default(now())
+
+  submission     Submission @relation(fields: [submission_id], references: [id], onDelete: Cascade)
+  author_company Company    @relation(fields: [author_company_id], references: [id], onDelete: Restrict)
+
+  @@map("submission_feedback")
 }
