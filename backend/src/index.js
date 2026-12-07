@@ -8,6 +8,7 @@ import adminRoutes from './routes/admin.js';
 import submissionRoutes from './routes/submissions.js';
 import cors from 'cors';
 import { closeExpiredQuests } from './middleware/closeExpired.js';
+import { feedbackJsonError } from './submissionFeedback.js';
 
 const app = express();
 app.use(cors({
@@ -33,6 +34,7 @@ app.use('/api/auth', authRoutes); // registracija, prijava, odjava
 app.use('/api/quests', closeExpiredQuests, questRoutes); // questi
 app.use('/api/admin', closeExpiredQuests, adminRoutes); // administrator
 app.use('/api/submissions', closeExpiredQuests, submissionRoutes); // oddaje (urejanje, umik)
+app.use(feedbackJsonError);
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => {

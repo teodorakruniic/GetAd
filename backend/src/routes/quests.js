@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { uploadImage, uploadVideo, filePath, deleteFile } from '../upload.js';
+import { createFeedback, feedbackSelect, privateNoStore } from '../submissionFeedback.js';
 
 const router = Router();
 
@@ -153,7 +154,7 @@ router.get('/mine', requireAuth('company'), async (req, res) => {
 });
 
 // Podrobnosti questa (WF-02) – uporablja jih tudi obrazec za urejanje
-router.get('/:id', requireAuth(), async (req, res) => {
+router.get('/:id', privateNoStore, requireAuth(), async (req, res) => {
   const quest = await prisma.quest.findUnique({
     where: { id: Number(req.params.id) },
     include: {
@@ -172,6 +173,7 @@ router.get('/:id', requireAuth(), async (req, res) => {
   if (req.user.role === 'creator') {
     mySubmission = await prisma.submission.findUnique({
       where: { quest_id_creator_id: { quest_id: quest.id, creator_id: req.user.id } },
+      include: { feedback: { select: feedbackSelect } },
     });
   }
 
@@ -331,7 +333,9 @@ router.post(
 
 // Odobrene oddaje na questu za podjetje (US-07, WF-04).
 // Podjetje vidi samo odobrene oddaje (US-05) in samo na svojih questih.
-router.get('/:id/submissions', requireAuth('company'), async (req, res) => {
+router.post('/:questId/submissions/:submissionId/feedback', privateNoStore, requireAuth('company'), createFeedback);
+
+router.get('/:id/submissions', privateNoStore, requireAuth('company'), async (req, res) => {
   const quest = await findOwnQuest(req.params.id, req.user.id);
   if (!quest) {
     return res.status(404).json({ error: 'Quest ne obstaja.' });
@@ -339,10 +343,18 @@ router.get('/:id/submissions', requireAuth('company'), async (req, res) => {
 
   const submissions = await prisma.submission.findMany({
     where: { quest_id: quest.id, status: 'approved' },
-    include: { creator: { select: { display_name: true } } },
+    include: {
+      creator: { select: { display_name: true } },
+      feedback: { select: { ...feedbackSelect, author_company_id: true } },
+    },
     orderBy: { created_at: 'asc' },
   });
-  res.json(submissions);
+  res.json(submissions.map(({ feedback, ...submission }) => ({
+    ...submission,
+    feedback: feedback?.author_company_id === quest.company.id
+      ? { comment: feedback.comment, created_at: feedback.created_at }
+      : null,
+  })));
 });
 
 // Izbor zmagovalca (US-07): samo lastnik, quest v stanju judging, samo odobrena oddaja.
