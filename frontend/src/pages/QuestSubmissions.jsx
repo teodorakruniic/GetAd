@@ -1,40 +1,79 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { statusNames } from '../questStatus.js';
 import { apiUrl } from '../api.js';
+import { useAuth } from '../auth-context.js';
+import SubmissionFeedbackForm from '../components/SubmissionFeedbackForm.jsx';
+
 // Odobrene oddaje questa in izbor zmagovalca (US-07, WF-04)
 export default function QuestSubmissions() {
   const { id } = useParams();
+  const { user } = useAuth();
+  if (!user) return null;
+  return <QuestSubmissionsView key={`${user.id}:${user.role}:${id}`} id={id} />;
+}
+
+async function load(url, signal) {
+  const res = await fetch(url, { signal });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error(data?.error || 'Podatkov ni bilo mogoče naložiti.');
+  return data;
+}
+
+function QuestSubmissionsView({ id }) {
   const navigate = useNavigate();
   const [quest, setQuest] = useState(null);
   const [submissions, setSubmissions] = useState([]);
   const [selected, setSelected] = useState(null); // oddaja, za katero je odprto potrditveno okno
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const viewSignal = useRef(null);
 
   useEffect(() => {
-    fetch(`/api/quests/${id}`)
-      .then((res) => res.json())
-      .then(setQuest);
-    fetch(`/api/quests/${id}/submissions`)
-      .then((res) => res.json())
-      .then(setSubmissions);
+    const controller = new AbortController();
+    viewSignal.current = controller.signal;
+    Promise.all([
+      load(`/api/quests/${id}`, controller.signal),
+      load(`/api/quests/${id}/submissions`, controller.signal),
+    ]).then(([questData, submissionData]) => {
+      if (controller.signal.aborted) return;
+      setQuest(questData);
+      setSubmissions(submissionData);
+    }).catch((failure) => {
+      if (!controller.signal.aborted) {
+        setLoadError(failure instanceof TypeError ? 'Podatkov ni bilo mogoče naložiti.' : failure.message);
+      }
+    });
+    return () => controller.abort();
   }, [id]);
 
   async function confirmWinner() {
     setError('');
-    const res = await fetch(`/api/quests/${id}/winner`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ submission_id: selected.id }),
-    });
-    if (res.ok) {
-      navigate(`/questi/${id}`); // zmagovalec je prikazan na strani questa
-    } else {
-      setError((await res.json()).error);
+    const signal = viewSignal.current;
+    try {
+      const res = await fetch(`/api/quests/${id}/winner`, {
+        signal,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submission_id: selected.id }),
+      });
+      if (signal.aborted) return;
+      if (res.ok) {
+        navigate(`/questi/${id}`);
+      } else {
+        const data = await res.json();
+        if (signal.aborted) return;
+        setError(data.error);
+        setSelected(null);
+      }
+    } catch {
+      if (signal.aborted) return;
+      setError('Zmagovalca ni bilo mogoče izbrati.');
       setSelected(null);
     }
   }
 
+  if (loadError) return <p role="alert">{loadError}</p>;
   if (!quest) return <p>Nalagam ...</p>;
 
   return (
@@ -63,6 +102,15 @@ export default function QuestSubmissions() {
               <h2 className="font-bold">{s.title}</h2>
               <p className="text-sm text-muted">{s.creator.display_name} · AI orodje: {s.ai_tool}</p>
               <p className="text-sm whitespace-pre-line mt-1">{s.description}</p>
+              <SubmissionFeedbackForm
+                questId={id}
+                submissionId={s.id}
+                feedback={s.feedback}
+                canWrite={s.status === 'approved' && ['open', 'judging', 'closed'].includes(quest.status)}
+                onSaved={(feedback) => setSubmissions((previous) => previous.map((submission) => (
+                  submission.id === s.id ? { ...submission, feedback } : submission
+                )))}
+              />
 
               {quest.status === 'judging' && (
                 <button onClick={() => setSelected(s)} className="btn w-full mt-3">

@@ -86,6 +86,12 @@ export default function MySubmission({ submission, questOpen, onChange }) {
       <p className="whitespace-pre-line">{submission.description}</p>
       <p className="text-sm text-muted">AI orodje: {submission.ai_tool}</p>
       <p className="mt-2">Stanje: {submissionStatusNames[submission.status]}</p>
+      {submission.feedback && (
+        <section className="mt-3">
+          <h3 className="font-semibold">Povratna informacija podjetja</h3>
+          <p className="whitespace-pre-wrap break-words">{submission.feedback.comment}</p>
+        </section>
+      )}
       {submission.rejection_reason && <p className="text-red-400">Razlog: {submission.rejection_reason}</p>}
       {error && <p className="text-red-400">{error}</p>}
 
