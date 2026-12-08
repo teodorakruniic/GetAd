@@ -8,3 +8,10 @@ network_access = false
 command = "npx"
 args = ["-y", "@playwright/mcp@latest", "--isolated"]
 startup_timeout_sec = 60
+
+[mcp_servers.getad]
+command = "node"
+args = ["--env-file=mcp-server/.env", "mcp-server/dist/index.js"]
+startup_timeout_sec = 20
+tool_timeout_sec = 30
+default_tools_approval_mode = "writes"

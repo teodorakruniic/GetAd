@@ -2,6 +2,7 @@ import { Router } from 'express';
 import prisma from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { filePath } from '../upload.js';
+import { feedbackSelect, privateNoStore } from '../submissionFeedback.js';
 
 const router = Router();
 
@@ -28,7 +29,7 @@ async function findEditableSubmission(id, userId) {
 
 // Urejanje naslova, opisa in AI orodja do roka.
 // Spremenjena oddaja gre ponovno v pregled (pending).
-router.put('/:id', requireAuth('creator'), async (req, res) => {
+router.put('/:id', privateNoStore, requireAuth('creator'), async (req, res) => {
   const { title, description, ai_tool } = req.body;
   if (!title || !description || !ai_tool) {
     return res.status(400).json({ error: 'Izpolni vsa polja.' });
@@ -42,12 +43,13 @@ router.put('/:id', requireAuth('creator'), async (req, res) => {
   const updated = await prisma.submission.update({
     where: { id: submission.id },
     data: { title, description, ai_tool, status: 'pending' },
+    include: { feedback: { select: feedbackSelect } },
   });
   res.json(updated);
 });
 
 // Umik oddaje do roka: stanje withdrawn
-router.post('/:id/withdraw', requireAuth('creator'), async (req, res) => {
+router.post('/:id/withdraw', privateNoStore, requireAuth('creator'), async (req, res) => {
   const { error, code, submission } = await findEditableSubmission(req.params.id, req.user.id);
   if (error) {
     return res.status(code).json({ error });
@@ -56,6 +58,7 @@ router.post('/:id/withdraw', requireAuth('creator'), async (req, res) => {
   const updated = await prisma.submission.update({
     where: { id: submission.id },
     data: { status: 'withdrawn' },
+    include: { feedback: { select: feedbackSelect } },
   });
   res.json(updated);
 });

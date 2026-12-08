@@ -12,13 +12,27 @@ import { apiUrl } from '../api.js';
 export default function QuestDetail() {
   const { id } = useParams();
   const { user } = useAuth();
+  if (!user) return null;
+  return <QuestDetailView key={`${user.id}:${user.role}:${id}`} id={id} user={user} />;
+}
+
+function QuestDetailView({ id, user }) {
   const [quest, setQuest] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch(`/api/quests/${id}`)
-      .then((res) => res.json())
-      .then((data) => (data.error ? setError(data.error) : setQuest(data)));
+    const controller = new AbortController();
+    fetch(`/api/quests/${id}`, { signal: controller.signal })
+      .then(async (res) => {
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        if (res.ok) setQuest(data);
+        else setError(data.error || 'Questa ni bilo mogoče naložiti.');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError('Questa ni bilo mogoče naložiti.');
+      });
+    return () => controller.abort();
   }, [id]);
 
   if (error) return <p>{error}</p>;
@@ -96,7 +110,7 @@ export default function QuestDetail() {
         </div>
 
         {/* Desni stolpec samo za ustvarjalca: njegova oddaja ali obrazec za oddajo */}
-        {user.role === 'creator' && <CreatorPanel quest={quest} onChange={(s) => setQuest({ ...quest, my_submission: s })} />}
+        {user.role === 'creator' && <CreatorPanel quest={quest} onChange={(s) => setQuest((current) => ({ ...current, my_submission: s }))} />}
       </div>
     </div>
   );

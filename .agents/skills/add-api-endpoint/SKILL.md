@@ -25,7 +25,10 @@ Zagotoviti enoten postopek dodajanja varnih in testiranih API končnih točk.
 ## Pravila
 
 - Uporabljaj obstoječo JWT avtentikacijo.
-- Ne razkrivaj občutljivih podatkov v odgovorih.
+- Zasebna polja pridobi z eksplicitno projekcijo Prisma (`select`) samo v dovoljenih poizvedbah. Telo odgovora sestavi iz izrecno dovoljenih polj, tudi pri ugnezdenih relacijah.
+- Ob dodajanju ali spremembi zasebnih podatkov preglej vse obstoječe API odgovore, vključno z napakami, in preveri, da ne razkrivajo zasebnih polj, vrednosti ali metapodatkov nepooblaščenim uporabnikom.
+- Na odgovorih poti, ki lahko vrne občutljive podatke, nastavi `Cache-Control: private, no-store`, tudi kadar posamezen odgovor teh podatkov ne vsebuje.
+- Pri spremembah podatkov preveri sočasne zahtevke za isti zapis, zlasti podvojene vnose in zapise ob sočasni spremembi stanja. Preveri izide zahtevkov in končno stanje zapisa.
 - Uporabljaj obstoječi format API odgovorov.
 - Ne spreminjaj podatkovnega modela ali migracij brez potrditve.
 - Ne uporabljaj produkcijske baze za testiranje.

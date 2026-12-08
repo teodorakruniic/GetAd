@@ -283,3 +283,78 @@ Dokumentacija funkcionalnosti:
 Pri frontend lint preverjanju sta ostali dve opozorili v generiranih datotekah coverage.
 
 Na podlagi izkušenj med implementacijo smo dopolnili AGENTS.md in oba skilla z dodatnimi pravili za validacijo, časovne pasove, varno testiranje in regresijske teste.
+
+## Agentsko programiranje – drugi del
+
+### Implementacija uporabniške zgodbe US-13
+
+Implementirana je uporabniška zgodba **US-13 – Povratna informacija na oddajo**.
+
+Podjetje lahko doda zasebno povratno informacijo na odobreno oddajo svojega questa. Povratna informacija je vidna podjetju in ustvarjalcu oddaje.
+
+Uporabili smo pristop Spec-Driven Development:
+
+- `docs/specs/002-submission-feedback/spec.md`
+- `docs/specs/002-submission-feedback/plan.md`
+- `docs/specs/002-submission-feedback/tasks.md`
+
+### Izboljšave agentskih navodil
+
+Na podlagi izkušenj pri implementaciji smo dopolnili:
+
+- `AGENTS.md`
+- Skill `add-api-endpoint`
+- Skill `write-tests`
+
+Dodali smo pravila za zasebne podatke, sočasne zahteve, testiranje migracij, izolirano testno okolje in varno uporabo MCP orodij.
+
+### Lastni MCP strežnik
+
+Implementirali smo lokalni MCP strežnik v TypeScriptu z uradnim MCP SDK-jem.
+
+Strežnik uporablja obstoječi REST API aplikacije GetAd in namenski uporabniški račun podjetja.
+
+Orodja:
+
+- `list_my_quests` – pridobivanje questov podjetja.
+- `list_approved_submissions` – pridobivanje odobrenih oddaj.
+- `add_submission_feedback` – zapis povratne informacije.
+
+Vir: `getad://data-model`.
+
+Podrobna dokumentacija je na voljo v [mcp-server/README.md](mcp-server/README.md).
+
+### Demonstracija agenta
+
+Uporabili smo Codex CLI 0.174.0 in model GPT-6.2-Sol.
+
+Agent je prebral podatkovni model, poiskal quest in odobreno oddajo brez povratne informacije. Pred zapisom komentarja je zahteval potrditev uporabnika.
+
+Po potrditvi je komentar shranil in s ponovnim klicem orodja preveril uspešnost zapisa.
+
+Demonstracija je vključevala štiri klice MCP orodij in branje enega vira. Rezultat smo preverili tudi v uporabniškem vmesniku aplikacije.
+
+### Testiranje
+
+- 80 uspešnih backend testov, vključno z integracijskimi testi.
+- 22 uspešnih frontend testov.
+- Uspešno preverjanje ESLint.
+- Uspešno kompajliranje frontend aplikacije in MCP strežnika.
+- Testiranje migracij na lokalni PostgreSQL bazi.
+- Ročno testiranje uporabniškega vmesnika.
+- Testiranje MCP strežnika z MCP Inspectorjem.
+- Uspešna demonstracija z agentom Codex.
+
+### Težave in rešitve
+
+Pri povezovanju MCP strežnika s Codexom je prišlo do težave s posredovanjem okoljskih spremenljivk.
+
+Težavo smo rešili z lokalno datoteko `.env` in možnostjo `--env-file` v Node.js. Poverilnice niso vključene v Git repozitorij.
+
+CI/CD konfiguracijo smo dopolnili s preverjanjem kompajliranja MCP strežnika. Docker konfiguracijo backenda smo dopolnili z izvajanjem Prisma migracij pred zagonom aplikacije.
+
+### Znane omejitve
+
+NPM audit je zaznal štiri ranljivosti visoke stopnje v tranzitivnih odvisnostih Prisma. Samodejna odprava zahteva večjo nadgradnjo Prisma, zato je potrebna ločena obravnava in testiranje.
+
+Produkcijske migracije in spremenjeni CI/CD postopek še niso bili preverjeni v produkcijskem okolju.
