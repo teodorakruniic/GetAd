@@ -28,6 +28,7 @@ Backend (v direktoriju `backend/`):
     npm ci
     npx prisma generate
 ## Lokalni zagon
+Pred zagonom lokalnih storitev preveri, ali so predvidena vrata prosta. Če so zasedena, izberi prosta vrata in uskladi nastavitve odvisnih storitev.
 V direktorijih `frontend/` in `backend/` izvedi:
     npm run dev
 Uporabljaj samo lokalno oziroma razvojno okolje.
@@ -49,6 +50,7 @@ Pred implementacijo nove funkcionalnosti preberi:
 - `docs/05-uporabniske-zgodbe.md`
 - Ustrezne datoteke `spec.md`, `plan.md` in `tasks.md` v `docs/specs/`.
 Pri spremembah podatkovnega modela preberi `docs/03-podatkovni-model.md`.
+Pred objavo sprememb podatkovnega modela v konfiguraciji objave preveri, kateri korak uporabi migracije iste izdaje, preden novi backend sprejme promet. Če korak manjka ali ga ni mogoče potrditi, to razreši pred objavo.
 Pri arhitekturnih spremembah preberi `docs/04-arhitektura-in-tehnoloski-sklad.md` in ustrezne ADR-je v `docs/adr/`.
 Pri spremembah uporabniškega vmesnika preberi `docs/06-wireframes.md` in ustrezne skice v `docs/wireframes/`.
 ## Konvencije kodiranja
@@ -89,6 +91,7 @@ Ne beri ali spreminjaj datotek `.env`, zasebnih ključev, gesel in dostopnih že
 Ne izvajaj nevarnih ukazov, kot so `rm -rf`, `git reset --hard`, `git clean -fd` ali `git push --force`.
 Ne dostopaj do produkcijske baze in ne izvajaj destruktivnih operacij.
 Integracijske teste izvajaj samo v izolirani lokalni testni bazi z ločeno povezavo in testnimi podatki.
+Na Windows pri testiranju z lokalno bazo uporabi ločeno kopijo projekta, v katero ne preneseš datotek `.env` ali že generiranega odjemalca Prisma. Odjemalca generiraj v tej kopiji z izrecno nastavljeno testno povezavo.
 Uporabljaj sandbox in ne obidi varnostnih omejitev.
 Pred potrditvijo izvajanja kode prek MCP uporabniku prikaži celotno kodo.
 ### Tehnična konfiguracija

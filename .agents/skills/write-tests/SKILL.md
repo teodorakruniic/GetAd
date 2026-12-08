@@ -30,8 +30,10 @@ Zagotoviti kakovost novih funkcionalnosti in preprečiti regresijske napake.
 - Ne odstranjuj obstoječih testov zaradi neuspešnega izvajanja.
 - Ne spreminjaj pričakovanih rezultatov samo zato, da testi uspejo.
 - Integracijske teste izvajaj v izolirani lokalni testni bazi.
-- Pred povezovanjem preveri naslov in ime testne baze.
-- Prepreči samodejno nalaganje produkcijskih datotek .env.
+- Pred uvozom odjemalca Prisma ali zagonom njegovih ukazov preveri, da izrecno nastavljeni URL kaže na lokalni strežnik in namensko testno bazo. Preveri tudi nastavitve Prisma za migracije in generirani odjemalec, da uporabljajo testno povezavo brez samodejnega nalaganja datotek `.env`.
+- Preveri celoten niz migracij na prazni lokalni testni bazi in nadgradnjo baze s predhodno shemo in obstoječimi testnimi podatki. Po nadgradnji preveri ohranitev teh podatkov in uveljavljanje novih omejitev.
+- V testih sočasnosti uporabi ločene povezave ali transakcije in uskladi zahtevke na znani točki, na primer z nadzorovanim zaklepom. Preveri odgovore in končno stanje v bazi brez zanašanja na časovne zakasnitve.
+- Pri preverjanju zasebnosti pokrij dovoljene in nedovoljene vloge ter lastništvo zapisa. Kjer je relevantno, vključi anonimne uporabnike in administratorje. V celotnih odgovorih preveri, da so zasebne vrednosti in metapodatki prisotni samo pri upravičenih uporabnikih.
 - Po testiranju odstrani testne podatke in ustavi začasne vsebnike.
 - Dodaj regresijske teste za napake, odkrite pri ročnem pregledu.
 - Ločeno poročaj o mock testih, integracijskih testih in preskočenih testih.
