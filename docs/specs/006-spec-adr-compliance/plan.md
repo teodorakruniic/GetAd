@@ -6,6 +6,8 @@ Na GitHub.com omogočimo Actions in Issues. Osebni račun potrebuje aktiven Copi
 
 Urejamo `.github/workflows/spec-adr-compliance.md`. Iz korena z [uradnim gh-aw](https://github.com/github/gh-aw/releases/tag/v1.4.8) v1.4.8 ponovno ustvarimo lock in pregledamo spremembe.
 
+Po napaki AWF 78 pri PR #17 uporabljamo `engine: copilot` in `model-routing: false` brez izbire konkretnega modela. Za samodejno izbiro naj bosta spremenljivki Actions `GH_AW_MODEL_AGENT_COPILOT` in `GH_AW_DEFAULT_MODEL_COPILOT` prazni. Nastavljeni vrednosti bi preglasili privzeti `auto`. Zaznavanje nevarnih izhodov ostaja vključeno.
+
 ```sh
 gh aw compile spec-adr-compliance --strict --action-mode action --action-tag 77d9990c6365a3aec005be071518ac236abafce5
 ```
@@ -24,7 +26,15 @@ Agent ima samo contents: read in pull-requests: read. Bralna orodja GitHub prido
 
 Privzeta dovoljenja so prazna. gh-aw za podporna opravila doda branje Actions in OIDC, za safe_outputs in conclusion pa issues: write. Agent lahko predlaga samo create_issue ali noop. Izklopljeno je samodejno odpiranje issuejev zaradi napak, manjkajočih podatkov, orodij in nepopolnih pregledov. Ob presoji dokazov se zanašamo na model.
 
-Zagoni za isti SHA se izvajajo zaporedno. Resolve preveri predhodne zagone istega workflowa na main za isti SHA. Agent se aktivira samo v prvem poskusu. Tudi po tehnični napaki ročni Re-run ne ponovi presoje. Za nadomestni pregled uporabimo lokalni skill. Safe-outputs omeji število novih issuejev na enega in preveri podvajanje po naslovu z enolično številko PR. Naslova med pregledom ne spreminjamo.
+## Ročni pregled in ponovitev
+
+V Actions odpri GetAd Spec and ADR Compliance in izberi Run workflow na main. Vnesi samo številko PR brez predpone, npr. `17`. Polje aw_context pusti prazno. Resolve uporabi pulls.get za trenutni repozitorij in preveri številko, stanje, združitev, ciljno vejo, ID repozitorija in obliko SHA. Ročni vnos ne določa revizije ali navodil agentu. Pregled uporablja zgodovinsko kodo in dokumentacijo pri potrjenem merge_commit_sha.
+
+Po tehnični napaki izberi **Re-run all jobs**. Aktivacija in agent zahtevata izhod resolve iz trenutnega poskusa. Samo **Re-run failed jobs** lahko izpusti ta korak in zato preskoči agenta. Za napake pred uvedbo popravka, vključno s PR #17, uporabi novi ročni zagon na main, saj stari zagon ob ponovitvi uporablja izvirno različico workflowa.
+
+Ročni in samodejni zagoni se izvajajo zaporedno v isti čakalni vrsti. Resolve v zgodovini Actions za main poišče samodejne zagone po SHA združitve in ročne po naslovu z natančno številko PR. Pregled šteje za opravljen, če sta v istem poskusu uspela agent in safe_outputs. Preskočeni agent, neuspešen izhod ali zgolj zelen status workflowa ne zadoščajo. Ob napaki API se postopek ustavi.
+
+Zaščita velja, dokler GitHub hrani zgodovino zagonov in opravil. Po izbrisu zgodovine je ponovna presoja mogoča. Safe-outputs dodatno omeji število novih issuejev na enega na zagon in preveri podvajanje po naslovu s številko PR. Obstoječih naslovov ne spreminjamo.
 
 Za lokalni preizkus koraka resolve s simuliranim API izvedemo `node --test scripts/quality/spec-adr-trigger.test.mjs` po kompilaciji.
 

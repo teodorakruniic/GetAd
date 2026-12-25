@@ -9,3 +9,5 @@ Vzdrževalec po združitvi potrebuje sledljiv pregled sprememb, ne da bi agent p
 - AC-05 Vsebina PR je nezaupanja vreden vhod. Agent ne izvaja pregledovane kode, ne spreminja repozitorija in ne razkriva občutljivih podatkov.
 - AC-06 Lokalni skill uporabi enaka merila brez objave. Zgodovinski preizkus uporablja PR #11.
 - AC-07 Pri merge, squash in rebase se pregled veže na končni SHA združitve na main. Več commitov istega PR, ponovni zagon ali ponovljena povezava API ne smejo ustvariti dodatne presoje ali podvojenega issueja.
+- AC-08 Ročni zagon na main sprejme številko združenega PR v tem repozitoriju. Presoja uporablja potrjeni SHA združitve, tudi če se je main medtem premaknil. Druga veja, dodatni kontekst in neveljavni vhodi ustavijo pregled.
+- AC-09 Po tehnični napaki je dovoljena ponovitev vseh opravil. Obe poti pred zagonom agenta preverita predhodne uspehe. Ob izklopljenem usmerjanju AWF prepustimo izbiro modela Copilotu.

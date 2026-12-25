@@ -7,7 +7,9 @@ Uporabniške vloge: **podjetje**, **ustvarjalec** in **administrator**.
 
 ### Skladnost s specifikacijami in ADR-ji
 
-Ob potisku v `main` workflow **GetAd Spec and ADR Compliance** prek GitHub API preveri, ali končni SHA pripada združenemu PR (merge, squash ali rebase). Neposredni potiski brez takega PR preskočijo Copilota. Pregled pripravi povzetek, loči nejasne zahteve in ob dokazani kršitvi lahko odpre en issue z oznako `[Skladnost]`. Za lokalni pregled brez objave uporabi `$check-spec-adr-compliance Preglej združeni PR #11`. [Nastavitve in preverjanje](docs/specs/006-spec-adr-compliance/plan.md).
+Ob potisku v `main` workflow **GetAd Spec and ADR Compliance** prek GitHub API preveri, ali končni SHA pripada združenemu PR (merge, squash ali rebase). Neposredni potiski brez takega PR preskočijo Copilota. Pregled pripravi povzetek, loči nejasne zahteve in ob dokazani kršitvi lahko odpre en issue z oznako `[Skladnost]`.
+
+Za pretekli PR v **Actions → GetAd Spec and ADR Compliance → Run workflow** izberi `main` in vpiši številko PR brez znaka # (npr. `17`). Druga polja pusti prazna. Po tehnični napaki v novi različici izberi **Re-run all jobs**. Uspešno pregledani PR se preskoči. Za lokalni pregled brez objave uporabi `$check-spec-adr-compliance Preglej združeni PR #11`. [Nastavitve in omejitve](docs/specs/006-spec-adr-compliance/plan.md).
 
 ### Varnost konfiguracije agenta
 
