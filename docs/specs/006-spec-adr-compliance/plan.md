@@ -14,14 +14,22 @@ SHA pripada github/gh-aw-actions v1.4.8. Prevajalnik je dodal tudi oznako lingui
 
 ## Sprožitev in dovoljenja
 
-Dogodek pull_request_target za closed na main omogoča uporabo poverilnice ciljnega repozitorija tudi pri združenih forkih. Zato je izrecno omogočen sprejem vseh forkov. Pred aktivacijo je obvezen merged == true in preverjanje vloge izvajalca (write, maintain ali admin). Pri avtomatskih združitvah je treba preveriti še vlogo bota. Pregled zahteva že nameščen workflow na privzeti veji.
+Po združitvi PR #16 je GitHub ustavil prvotni pull_request_target zaradi privzete politike javnih repozitorijev. Popravek uporablja push na main. Politika ostane nespremenjena. Pogoj za aktivacijo ostaja vloga write, maintain ali admin.
+
+Opravilo resolve ima bralna dovoljenja za vsebino, PR in zagone Actions. Brez checkouta prebere [PR za končni SHA](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit). Za vsak običajen GitHub merge, squash ali rebase je [merge_commit_sha](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request) po združitvi končna revizija na ciljni veji. Pri rebase pregledamo celoten PR enkrat. Preverimo ciljni repozitorij, main, stanje, čas združitve in SHA ter z ločenim klicem potrdimo merged. Agent prejme samo preverjeno številko in SHA dogodka. Izvorna veja je lahko v forku.
+
+Pri praznem rezultatu poizvedbo ponovimo še dvakrat v razmiku treh sekund. Če povezave še vedno ni, se agent preskoči kot pri neposrednem potisku. Če API odpove ali so rezultati dvoumni, resolve odpove brez presoje. Ustvarjanje, brisanje in prisilni premiki veje so izključeni. Ročni paketni potisk več zgodovinskih združitev ne sproža ločenih pregledov za vmesne SHA.
 
 Agent ima samo contents: read in pull-requests: read. Bralna orodja GitHub pridobijo PR, spremembe in datoteke pri merge_commit_sha. Agent nima checkouta ali ukazne lupine. Pomožna koraka aktivacije in zaznave uporabljata privzeto revizijo ciljne veje brez shranjenih poverilnic. Noben korak ne prevzame glave forka.
 
-Privzeta dovoljenja so prazna. gh-aw za podporna opravila doda branje Actions in OIDC, za safe_outputs in conclusion pa issues: write. Agent lahko predlaga samo create_issue ali noop. Izklopljeno je samodejno odpiranje issuejev zaradi napak, manjkajočih podatkov, orodij in nepopolnih pregledov. Ob presoji dokazov se zanašamo na model. Omejitev enega issueja velja za posamezen zagon, zato pred ponovitvijo preverimo obstoječe issueje.
+Privzeta dovoljenja so prazna. gh-aw za podporna opravila doda branje Actions in OIDC, za safe_outputs in conclusion pa issues: write. Agent lahko predlaga samo create_issue ali noop. Izklopljeno je samodejno odpiranje issuejev zaradi napak, manjkajočih podatkov, orodij in nepopolnih pregledov. Ob presoji dokazov se zanašamo na model.
+
+Zagoni za isti SHA se izvajajo zaporedno. Resolve preveri predhodne zagone istega workflowa na main za isti SHA. Agent se aktivira samo v prvem poskusu. Tudi po tehnični napaki ročni Re-run ne ponovi presoje. Za nadomestni pregled uporabimo lokalni skill. Safe-outputs omeji število novih issuejev na enega in preveri podvajanje po naslovu z enolično številko PR. Naslova med pregledom ne spreminjamo.
+
+Za lokalni preizkus koraka resolve s simuliranim API izvedemo `node --test scripts/quality/spec-adr-trigger.test.mjs` po kompilaciji.
 
 ## Preverjanje na GitHubu
 
 1. Na PR z novim SKILL.md preverimo obstoječi GetAd Agent Security, prenesemo JSON in preverimo komentar. Po posodobitvi PR preverimo še isti ID komentarja.
-2. Ko je workflow na main, preverimo združitev skladnega PR, povzetek in odsotnost issueja. Ob zaprtju brez združitve mora biti pregled preskočen.
+2. Ko je workflow na main, preverimo združitev skladnega PR, povzetek in odsotnost issueja. V preizkusnem repozitoriju preverimo vse tri načine združitve, neposredni push in ponovitev zagona. Ob zaprtju brez združitve ni dogodka push.
 3. Na izoliranem preizkusnem repozitoriju preverimo dokazano neskladnost, en issue s pravilnimi povezavami, nejasen primer brez issueja in združitev iz forka. Ne uvajamo namernih napak v main projekta GetAd.

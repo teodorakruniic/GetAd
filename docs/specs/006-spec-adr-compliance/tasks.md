@@ -8,10 +8,13 @@
 - [ ] T06 Na GitHubu preveriti cfgaudit, artefakt in komentar na PR s skillom.
 - [ ] T07 Potrditi sprejem lock.yml, delovanje Copilota, sprožitev in povzetek na GitHubu.
 - [ ] T08 Preveriti pozitivni, negativni in nepresojeni primer ter dovoljenja za forke.
+- [x] T09 Po Startup failure PR #16 zamenjati pull_request_target s push na main, ponovno prevesti s pripetim gh-aw in preveriti YAML, dovoljenja ter safe-outputs.
+- [x] T10 Sedem lokalnih testov generirane skripte s simuliranim API. Pokriti so merge, squash, rebase, fork, zakasnitev, neposreden push, napačni podatki in ponovitve.
+- [ ] T11 Na GitHubu preveriti dejansko povezavo SHA s PR, preskok neposrednih potiskov in preprečevanje dvojnikov.
 
 ## Omejitve lokalnih preverjanj
 
-gh-aw je opozoril na privilegiran dogodek, dovoljenje vseh forkov in nezmožnost samodejnega preverjanja starosti Copilot CLI 1.0.115. GitHub API je za izdajo vrnil 24. 11. 2026. Razlogi in omejitve sprožilca so v [načrtu](plan.md).
+Po popravku stroga kompilacija gh-aw 1.4.8 uspe z enim opozorilom. Prevajalnik ni mogel samodejno preveriti starosti Copilot CLI 1.0.115. GitHub API je za izdajo vrnil 24. 11. 2026. Omejitve sprožilca so v [načrtu](plan.md).
 
 Samostojni actionlint 1.7.12 je vrnil 1. Ne prepozna petih elementov, ki jih dokumentira GitHub.com v [kontekstu job](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context) in [sintaksi workflowov](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax-for-github-actions). To so job.workflow_ref, job.workflow_sha, copilot-requests, cache-mode in concurrency.queue. Generiranega YAML nismo ročno spreminjali.
 
